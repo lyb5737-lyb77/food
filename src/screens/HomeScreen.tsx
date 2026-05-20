@@ -1,13 +1,87 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Mascot } from '../components/common/Mascot'
 import { useMakerStore } from '../store/useMakerStore'
 import { useRecipeStore } from '../store/useRecipeStore'
+import { usePwaInstall } from '../hooks/usePwaInstall'
+
+const InstallMenu = ({ onClose }: { onClose(): void }) => {
+  const { canInstall, install, installed, needsManualInstall } = usePwaInstall()
+  const url = window.location.origin + '/food/'
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(url)
+    onClose()
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.9, y: -8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.9, y: -8 }}
+      transition={{ duration: 0.15 }}
+      className="absolute top-16 right-0 z-50 bg-white rounded-3xl shadow-2xl border border-peach p-4 w-80"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <p className="font-black text-cocoa text-lg mb-3 px-1">앱 설치 / 공유</p>
+
+      {installed ? (
+        <div className="flex items-center gap-3 px-3 py-3 rounded-2xl bg-mint/30 mb-2">
+          <span className="text-2xl">✅</span>
+          <p className="text-cocoa font-bold">이미 설치되어 있어요!</p>
+        </div>
+      ) : canInstall ? (
+        <button
+          onClick={async () => { await install(); onClose() }}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-coral/10 transition-colors cursor-pointer mb-1"
+        >
+          <span className="text-2xl">📲</span>
+          <div className="text-left">
+            <p className="font-bold text-cocoa">홈 화면에 설치</p>
+            <p className="text-xs text-cocoa-soft">앱처럼 바로 실행할 수 있어요</p>
+          </div>
+        </button>
+      ) : needsManualInstall ? (
+        <div className="px-3 py-3 rounded-2xl bg-peach/30 mb-2">
+          <p className="font-bold text-cocoa mb-1">📲 iPhone / iPad 설치 방법</p>
+          <ol className="text-sm text-cocoa-soft space-y-1 list-decimal list-inside">
+            <li>Safari 하단 <strong>공유</strong> 버튼 탭</li>
+            <li><strong>홈 화면에 추가</strong> 선택</li>
+            <li><strong>추가</strong> 탭</li>
+          </ol>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 px-3 py-3 rounded-2xl bg-peach/30 mb-2">
+          <span className="text-2xl">🌐</span>
+          <div className="text-left">
+            <p className="font-bold text-cocoa">브라우저에서 실행 중</p>
+            <p className="text-xs text-cocoa-soft">브라우저 메뉴에서 설치할 수 있어요</p>
+          </div>
+        </div>
+      )}
+
+      <div className="border-t border-peach/40 mt-2 pt-2">
+        <button
+          onClick={copyLink}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-peach/30 transition-colors cursor-pointer"
+        >
+          <span className="text-2xl">🔗</span>
+          <div className="text-left">
+            <p className="font-bold text-cocoa">링크 복사</p>
+            <p className="text-xs text-cocoa-soft truncate">{url}</p>
+          </div>
+        </button>
+      </div>
+    </motion.div>
+  )
+}
 
 export const HomeScreen = () => {
   const nav = useNavigate()
   const { draft, startNew, resumeDraft } = useMakerStore()
   const recipeCount = useRecipeStore((s) => s.recipes.length)
+  const [showInstall, setShowInstall] = useState(false)
 
   const handleCreate = () => {
     startNew()
@@ -20,7 +94,28 @@ export const HomeScreen = () => {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-full gap-8 p-8">
+    <div
+      className="flex flex-col items-center justify-center h-full gap-8 p-8"
+      onClick={() => setShowInstall(false)}
+    >
+      {/* 설치 버튼 (우상단) */}
+      <div className="absolute top-4 right-20 z-40">
+        <div className="relative">
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowInstall((v) => !v) }}
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl transition-colors cursor-pointer ${
+              showInstall ? 'bg-coral text-white' : 'bg-peach/60 hover:bg-peach'
+            }`}
+            title="앱 설치 / 링크 공유"
+          >
+            📥
+          </button>
+          <AnimatePresence>
+            {showInstall && <InstallMenu onClose={() => setShowInstall(false)} />}
+          </AnimatePresence>
+        </div>
+      </div>
+
       <motion.div
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
